@@ -1,25 +1,6 @@
 import type { MethodParameter, CodeExample, MethodConfig, BestPractice, MethodsPageConfig } from "./methods";
 
 /**
- * 代码示例数据
- */
-const codeExamples = {
-  colorjs: `import { colorjs } from "@xpyjs/gantt-core";
-
-// 创建 Colorjs 实例
-const color1 = colorjs("#3498db"); // 使用十六进制颜色
-const color2 = colorjs("rgb(52, 152, 219)"); // 使用 RGB 颜色
-const color3 = colorjs({ r: 52, g: 152, b: 219, a: 1 }); // 使用对象
-const color4 = colorjs(color1); // 传入 Colorjs 实例，返回该实例本身
-console.log('color4 === color1:', color4 === color1); // true
-
-// 链式调用
-const lighterColor = color1.brighten(20).toHex(); // 变亮 20%
-console.log(lighterColor); // 输出变亮后的十六进制颜色
-`,
-};
-
-/**
  * 辅助页面配置数据
  */
 export const assistPageConfig: MethodsPageConfig = {
@@ -46,176 +27,9 @@ export const assistPageConfig: MethodsPageConfig = {
           optional: false
         }
       ],
-      functions: [
-        {
-          name: "alpha",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "新的 alpha 通道值 (0-1)，如果不传则返回当前 alpha 值",
-              optional: true
-            }
-          ],
-          description: "获取或设置颜色的 alpha 通道值",
-          returns: "number | Colorjs"
-        },
-        {
-          name: "blue",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "新的蓝色通道值 (0-255)，如果不传则返回当前蓝色通道值",
-              optional: true
-            }
-          ],
-          description: "获取或设置颜色的蓝色通道值",
-          returns: "number | Colorjs"
-        },
-        {
-          name: "brighten",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "亮度增加的百分比 (0-100)，默认为 10。",
-              optional: true
-            }
-          ],
-          description: "使颜色变亮，参数为亮度增加的百分比 (0-100)，默认为 10。",
-          returns: "Colorjs"
-        },
-        {
-          name: "clone",
-          parameters: [],
-          description: "创建当前颜色的副本",
-          returns: "Colorjs"
-        },
-        {
-          name: "darken",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "亮度减少的百分比 (0-100)，默认为 10。",
-              optional: true
-            }
-          ],
-          description: "使颜色变暗，参数为亮度减少的百分比 (0-100)，默认为 10。",
-          returns: "Colorjs"
-        },
-        {
-          name: "green",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "新的绿色通道值 (0-255)，如果不传则返回当前绿色通道值",
-              optional: true
-            }
-          ],
-          description: "获取或设置颜色的绿色通道值",
-          returns: "number | Colorjs"
-        },
-        {
-          name: "isDark",
-          parameters: [],
-          description: "判断颜色是否为暗色",
-          returns: "boolean"
-        },
-        {
-          name: "isLight",
-          parameters: [],
-          description: "判断颜色是否为亮色",
-          returns: "boolean"
-        },
-        {
-          name: "mix",
-          parameters: [
-            {
-              name: "colorToMix",
-              type: "any",
-              description: "要混合的颜色",
-              optional: false
-            },
-            {
-              name: "amount",
-              type: "number",
-              description: "混合的比例 (0-100)，默认为 50 (各占一半)",
-              optional: true
-            }
-          ],
-          description: "与另一种颜色混合，amount 为要混合的比例 (0-100)，表示 `colorToMix` 所占的权重，默认为 50 (各占一半)。",
-          returns: "Colorjs"
-        },
-        {
-          name: "red",
-          parameters: [
-            {
-              name: "value",
-              type: "number",
-              description: "新的红色通道值 (0-255)，如果不传则返回当前红色通道值",
-              optional: true
-            }
-          ],
-          description: "获取或设置颜色的红色通道值",
-          returns: "number | Colorjs"
-        },
-        {
-          name: "toHex",
-          parameters: [
-            {
-              name: "allow3Char",
-              type: "boolean",
-              description: "是否允许返回三字符的十六进制格式 (如 '#fff')，默认为 false",
-              optional: true
-            },
-            {
-              name: "forceAlpha",
-              type: "boolean",
-              description: "是否强制包含 alpha 通道 (如 '#rrggbbaa')，默认为 false",
-              optional: true
-            }
-          ],
-          description: "将颜色转换为十六进制字符串格式",
-          returns: "string"
-        },
-        {
-          name: "toObject",
-          parameters: [],
-          description: "将颜色转换为包含 r, g, b, a 属性的对象",
-          returns: "{ r: number; g: number; b: number; a: number }"
-        },
-        {
-          name: "toRgb",
-          parameters: [
-            {
-              name: "includeAlpha",
-              type: "boolean",
-              description: "是否包含 alpha 通道，默认为 false",
-              optional: true
-            }
-          ],
-          description: "将颜色转换为 RGB 或 RGBA 字符串格式",
-          returns: "string"
-        },
-        {
-          name: "toString",
-          parameters: [],
-          description: "将颜色转换为字符串格式，默认将返回 rgba 格式字符串。",
-          returns: "string"
-        }
-      ],
       returnType: "Colorjs",
-      returnDescription: "Colorjs 实例。如果传入的是 Colorjs 实例，则返回该实例本身。",
-      examples: [
-        {
-          framework: "javascript",
-          code: codeExamples.colorjs,
-          language: "javascript"
-        }
-      ]
+      returnDescription: "colorjs 实例，包含了 XGantt 内部使用的所有颜色相关扩展插件和配置。",
+      href: "https://docs.xiaopangying.com/color/",
     },
     {
       id: "dayjs",
@@ -232,7 +46,7 @@ export const assistPageConfig: MethodsPageConfig = {
         }
       ],
       returnType: "Dayjs",
-      returnDescription: "dayjs 实例，包含了 XGantt 内部使用的所有扩展插件和配置。",
+      returnDescription: "dayjs 实例，包含了 XGantt 内部使用的所有时间相关扩展插件和配置。",
       href: "https://day.js.org/",
     },
     {
