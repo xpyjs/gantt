@@ -37,9 +37,9 @@ export interface BaselineRow {
     target?: boolean;    // 是否作为指示器对比目标
 }
 
-const dataCount = 10000;
-const linkCount = 1000;
-const baselineCount = 5000; // 可调：基线条目数量
+const dataCount = 1000;
+const linkCount = 100;
+const baselineCount = 500; // 可调：基线条目数量
 // ========================= 固定随机种子，保证刷新数据不变化 =========================
 const RNG_SEED = 'DEMO6_SEED_V1';
 function hashSeed(str: string): number {

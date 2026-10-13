@@ -11,6 +11,7 @@ import {
 } from "../../utils/helpers";
 import { EventName, EventBus } from "../../event";
 import { colorjs } from "../../utils/color";
+import { getBarVisual } from "../thumbnail/barVisual";
 import { IContext } from "@/types/render";
 import type { Task } from "@/models/Task";
 import type { Dayjs } from "dayjs";
@@ -116,6 +117,13 @@ export class ChartSlider {
       rowHeight
     );
 
+    // 颜色 / 形状统一由 getBarVisual 解析（与缩略图共用）
+    const visual = getBarVisual(
+      this.task,
+      this.context.getOptions(),
+      this.context
+    );
+
     const y = (rowHeight - height) / 2;
     const startTime = this.task.startTime;
     // endTime 为含尾末尾（'end' 语义下是尾单位最后一秒），宽度即
@@ -126,10 +134,8 @@ export class ChartSlider {
     const sliderWidth = end - x;
 
     // 获取一些属性
-    const fill = this.unpackFunc(this.context.getOptions().bar.backgroundColor) || this.context.getOptions().primaryColor;
-    const cornerRadius = getStandardCornerRadius(
-      this.unpackFunc(this.context.getOptions().bar.radius)
-    );
+    const fill = visual.fill;
+    const cornerRadius = getStandardCornerRadius(visual.radius);
     const shadowColor = this.unpackFunc(this.context.getOptions().bar.shadowColor) || "rgba(0, 0, 0, 0.2)";
     const shadowBlur = this.unpackFunc(this.context.getOptions().bar.shadowBlur) || 0;
     const shadowOffsetX = this.unpackFunc(this.context.getOptions().bar.shadowOffsetX) || 0;
@@ -227,12 +233,11 @@ export class ChartSlider {
         this.rightHandleGroup = null;
       }
 
-      const msSize = this.unpackFunc(this.context.getOptions().milestone.size);
-      const r = Math.min(msSize || height, rowHeight / 2);
-      const msColor = this.unpackFunc(this.context.getOptions().milestone.color) || fill;
-      const msBorderColor = this.unpackFunc(this.context.getOptions().milestone.border.color);
-      const msBorderWidth = this.unpackFunc(this.context.getOptions().milestone.border.width);
-      const shape = this.unpackFunc(this.context.getOptions().milestone.shape);
+      const r = visual.milestone ? visual.milestone.size : Math.min(this.unpackFunc(this.context.getOptions().milestone.size) || height, rowHeight / 2);
+      const msColor = visual.milestone ? visual.milestone.color : (this.unpackFunc(this.context.getOptions().milestone.color) || fill);
+      const msBorderColor = visual.milestone ? visual.milestone.borderColor : this.unpackFunc(this.context.getOptions().milestone.border.color);
+      const msBorderWidth = visual.milestone ? visual.milestone.borderWidth : this.unpackFunc(this.context.getOptions().milestone.border.width);
+      const shape = visual.milestone ? visual.milestone.shape : this.unpackFunc(this.context.getOptions().milestone.shape);
       if (!this.sliderBar) {
         switch (shape) {
           case 'triangle':

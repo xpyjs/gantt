@@ -9,6 +9,7 @@
 import { EventName } from "../event";
 import { Logger } from "../utils/logger";
 import { Scrollbar } from "./scrollbar";
+import { Thumbnail } from "./thumbnail";
 import { generateId } from "../utils/id";
 import { Table } from "./table";
 import { Chart } from "./chart";
@@ -30,6 +31,9 @@ export class Renderer {
   private middleLine: MiddleResizeLine;
   private guideLine: GuideLine;
   private renderScheduler: RenderScheduler; // 渲染调度器
+
+  /** 缩略图（minimap），未启用时为 undefined */
+  private thumbnail?: Thumbnail;
 
   private _id = generateId();
 
@@ -86,6 +90,13 @@ export class Renderer {
       this.rootElement,
       this.context.store.getOptionManager().getOptions().scrollbar || {} // 传入配置项
     );
+
+    // 实例化缩略图（minimap），仅当配置开启
+    const thumbnailOptions =
+      this.context.store.getOptionManager().getOptions().thumbnail;
+    if (thumbnailOptions?.show) {
+      this.thumbnail = new Thumbnail(this.context, this.rootElement, thumbnailOptions);
+    }
 
     // 初始化渲染调度器
     this.renderScheduler = new RenderScheduler(16); // 16ms 延迟，约一帧时间
@@ -187,6 +198,23 @@ export class Renderer {
 
     this.context.event.on(EventName.CHART_OFFSET_CHANGE, () => {
       this.renderScheduler.scheduleTask("CHART_OFFSET_CHANGE", [false]);
+    });
+
+    // 缩略图：仅静态重绘 / 视口框同步（廉价）
+    const drawThumbnail = () => this.thumbnail?.drawBars();
+    this.context.event.on(EventName.DATA_UPDATE, drawThumbnail);
+    this.context.event.on(EventName.VIEW_UPDATE, drawThumbnail);
+    this.context.event.on(EventName.OPTIONS_UPDATE, drawThumbnail);
+    this.context.event.on(EventName.CHART_OFFSET_CHANGE, drawThumbnail);
+    this.context.event.on(EventName.LOADED, drawThumbnail);
+
+    this.context.event.on(EventName.SCROLL, () => {
+      if (!this.thumbnail) return;
+      const { x, y } = this.scrollbar.getScrollPosition();
+      const tableWidth = this.context.store.getColumnManager().getTotalWidth();
+      const viewportW = this.width - tableWidth;
+      const viewportH = this.height;
+      this.thumbnail.updateViewport(x, y, viewportW, viewportH);
     });
 
     this.context.event.on(EventName.TOGGLE_COLLAPSE, () => {
@@ -299,6 +327,9 @@ export class Renderer {
     // 更新图表可视区域大小
     this.chart.resize(chartWidth, this.height);
 
+    // 同步缩略图视口尺寸
+    this.thumbnail?.resize(chartWidth, this.height);
+
     // 更新中线的位置
     this.middleLine.setOffset(tableWidth);
 
@@ -379,6 +410,7 @@ export class Renderer {
     this.guideLine.destroy(); // 销毁指示线
     this.chart.destroy(); // 销毁图表
     this.table.destroy(); // 销毁表格
+    this.thumbnail?.destroy(); // 销毁缩略图
     this.context.event.offAll();
   }
 }

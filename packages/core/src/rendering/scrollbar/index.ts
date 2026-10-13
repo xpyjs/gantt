@@ -1020,7 +1020,10 @@ export class Scrollbar {
   private animationStep = (timestamp: number): void => {
     if (!this.isAnimating) return;
 
-    const elapsedTime = timestamp - this.animationStartTime;
+    const elapsedTime = Math.max(
+      0,
+      timestamp - this.animationStartTime
+    );
     const duration = this.options.animationDuration!;
 
     // 使用 easeOutQuad 缓动函数

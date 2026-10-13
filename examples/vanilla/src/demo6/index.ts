@@ -230,7 +230,8 @@ const gantt = new XGantt(ganttContainer, {
         }
       }
     ]
-  }
+  },
+  thumbnail: { show: true, clickToNavigate: true, highlight: { borderColor: '#eca710' } }
 });
 
 let selected: any = null;
