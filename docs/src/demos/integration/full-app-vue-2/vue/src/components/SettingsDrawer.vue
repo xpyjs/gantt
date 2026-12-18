@@ -26,6 +26,10 @@
           <el-switch v-model="localSettings.showHoliday" @change="emitChange" />
         </div>
         <div class="setting-item">
+          <span class="setting-label">显示任务进度</span>
+          <el-switch v-model="localSettings.showProgress" @change="emitChange" />
+        </div>
+        <div class="setting-item">
           <span class="setting-label">显示基线</span>
           <el-switch v-model="localSettings.showBaseline" @change="emitChange" />
         </div>
@@ -47,11 +51,7 @@
         </div>
         <div class="setting-item">
           <span class="setting-label">允许拖拽调整大小</span>
-          <el-switch v-model="localSettings.allowResize" @change="emitChange" />
-        </div>
-        <div class="setting-item">
-          <span class="setting-label">允许拖拽进度</span>
-          <el-switch v-model="localSettings.allowProgress" @change="emitChange" />
+          <el-switch v-model="localSettings.allowResize" :disabled="!localSettings.allowMove" @change="emitChange" />
         </div>
         <div class="setting-item">
           <span class="setting-label">允许创建连接</span>
@@ -120,6 +120,7 @@
 import { reactive, watch, computed } from 'vue'
 import { View, Pointer, Brush, Operation, RefreshLeft, Check } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { defaultSettings } from '../data'
 import type { GanttSettings } from '../types'
 
 interface Props {
@@ -162,29 +163,12 @@ watch(
 )
 
 function emitChange() {
+  localSettings.primaryColor ||= defaultSettings.primaryColor
   emit('update:settings', { ...localSettings })
 }
 
 function resetSettings() {
-  const defaults: GanttSettings = {
-    showToday: true,
-    showWeekend: true,
-    showHoliday: true,
-    showBaseline: false,
-    showLinks: true,
-    showMilestone: true,
-    showSummary: true,
-    allowMove: true,
-    allowResize: true,
-    allowProgress: true,
-    allowLink: true,
-    allowDrag: true,
-    rowHeight: 36,
-    barHeight: 20,
-    primaryColor: '#b382e7',
-    expandDefault: true
-  }
-  Object.assign(localSettings, defaults)
+  Object.assign(localSettings, defaultSettings)
   emitChange()
   ElMessage.success('已恢复默认设置')
 }

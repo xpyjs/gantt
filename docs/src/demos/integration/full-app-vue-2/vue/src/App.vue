@@ -61,7 +61,7 @@
       <!-- 右侧主内容 -->
       <div class="content-area">
         <!-- 工具栏 -->
-        <Toolbar :unit="currentUnit" :show-links="settings.showLinks" :show-progress="settings.allowProgress"
+        <Toolbar :unit="currentUnit" :show-links="settings.showLinks" :show-progress="settings.showProgress"
           :show-baseline="settings.showBaseline" :show-weekend="settings.showWeekend" :unit-options="unitOptions"
           @add-task="handleAddTask" @expand-all="handleExpandAll" @collapse-all="handleCollapseAll"
           @change-unit="handleChangeUnit" @search="handleSearch" @toggle-links="handleToggleLinks"
@@ -70,7 +70,8 @@
 
         <!-- 甘特图主体 -->
         <div class="gantt-wrapper card">
-          <XGanttVue ref="ganttRef" :options="ganttOptions" @loaded="handleLoaded" @click:row="handleRowClick"
+          <!-- 当前发布版只在初始化时读取默认展开状态，隐藏今日线也需要清除旧画布。 -->
+          <XGanttVue :key="`${settings.showToday}-${settings.expandDefault}`" ref="ganttRef" :options="ganttOptions" @loaded="handleLoaded" @click:row="handleRowClick"
             @dblclick:row="handleRowDblClick" @contextmenu:row="handleContextMenu" @click:slider="handleSliderClick"
             @contextmenu:slider="handleSliderContextMenu" @move="handleMove" @update:link="handleUpdateLink"
             @create:link="handleCreateLink" @select:link="handleSelectLink" />
@@ -118,7 +119,7 @@
 
     <!-- 设置抽屉 -->
     <SettingsDrawer v-model="settingsVisible" :settings="settings" @update:settings="handleSettingsUpdate"
-      @apply="handleSettingsApply" />
+      @apply="handleSettingsUpdate" />
 
     <!-- 右键菜单 -->
     <ContextMenu v-model="contextMenuVisible" :task="contextMenuTask" :position="contextMenuPosition"
@@ -163,7 +164,7 @@ import {
 } from './data'
 
 // 类型
-import type { TaskData, GanttSettings } from './types'
+import type { TaskData, GanttSettings, LinkData } from './types'
 
 // 样式
 import './styles/index.css'
@@ -178,7 +179,7 @@ const baselines = ref([...projectBaselines])
 // ===== Hooks =====
 const { ganttRef, jumpTo, scrollTo, removeDataById, getInstance } = useGanttRef()
 const { currentUnit, unitOptions, setUnit } = useViewUnit('day')
-const { stats } = useTaskStats(tasks)
+const { stats, flatTasks } = useTaskStats(tasks)
 const { currentTime, start: startTimer, stop: stopTimer } = useCurrentTime()
 
 // ===== UI 状态 =====
@@ -280,6 +281,11 @@ const tableColumns = computed(() => ([
   }
 ] as TC[]).filter(col => col.__show !== false));
 
+const launchFlags = computed(() => {
+  const launch = flatTasks.value.find(task => task.id === 'milestone-5')
+  return launch ? [{ date: launch.startTime, content: '🚩上线', backgroundColor: '#f56c6c' }] : []
+})
+
 const ganttOptions = computed<XGanttVueProps['options']>(() => ({
   // 数据源
   data: tasks.value,
@@ -358,10 +364,6 @@ const ganttOptions = computed<XGanttVueProps['options']>(() => ({
     columns: tableColumns.value
   },
 
-  chart: {
-    endTime: '2026-02-15'
-  },
-
   // 行配置
   row: {
     height: settings.rowHeight
@@ -373,6 +375,7 @@ const ganttOptions = computed<XGanttVueProps['options']>(() => ({
     // 使用函数返回自定义标签
     label: (row: { data: TaskData }) => {
       const task = row.data
+      if (!settings.showProgress) return task.name
       const progress = task.progress ?? 0
       if (progress === 100) return '✅'
       if (progress > 0) return `${task.name} (${progress}%)`
@@ -380,6 +383,7 @@ const ganttOptions = computed<XGanttVueProps['options']>(() => ({
     },
     move: {
       enabled: settings.allowMove,
+      single: { left: settings.allowResize, right: settings.allowResize },
       byUnit: true,
       link: {
         child: 'none' as const,
@@ -394,20 +398,14 @@ const ganttOptions = computed<XGanttVueProps['options']>(() => ({
       if (task.status === 'pending') return '#e6a23c' // 橙色
     },
     progress: {
-      show: settings.allowProgress,
+      show: settings.showProgress,
       color: 'transparent'
     }
   },
 
   flag: {
     show: true,
-    data: [
-      {
-        date: '2026-02-13',
-        content: '🚩上线',
-        backgroundColor: '#f56c6c'
-      }
-    ]
+    data: launchFlags.value
   },
 
   // 其他配置
@@ -520,7 +518,7 @@ function handleToggleLinks(show: boolean) {
 }
 
 function handleToggleProgress(show: boolean) {
-  settings.allowProgress = show
+  settings.showProgress = show
 }
 
 function handleToggleBaseline(show: boolean) {
@@ -591,7 +589,7 @@ function handleToggleTheme() {
 // 甘特图事件处理
 function handleLoaded() {
   console.log('甘特图实例:', getInstance())
-  ElMessage.success('甘特图加载完成')
+  if (!settingsVisible.value) ElMessage.success('甘特图加载完成')
 }
 
 function handleRowClick(_e: MouseEvent, data: TaskData) {
@@ -627,13 +625,14 @@ function handleMove(data: { row: TaskData; old: TaskData }[]) {
   }
 }
 
-function handleUpdateLink(link: unknown) {
-  console.log('链接更新:', link)
+function handleUpdateLink(link: LinkData, old: LinkData) {
+  const index = links.value.findIndex(item => item.id === old.id)
+  if (index >= 0) links.value[index] = { ...old, ...link }
 }
 
-function handleCreateLink(link: unknown) {
+function handleCreateLink(link: LinkData) {
+  links.value.push({ ...link, id: link.id ?? `link-${Date.now()}` })
   ElMessage.success('链接创建成功')
-  console.log('新链接:', link)
 }
 
 function handleSelectLink(add: unknown, cancel: unknown, all: unknown[]) {
@@ -681,15 +680,9 @@ function handleTaskSubmit(data: Partial<TaskData>) {
 // 设置更新
 function handleSettingsUpdate(newSettings: GanttSettings) {
   Object.assign(settings, newSettings)
-}
 
-function handleSettingsApply(newSettings: GanttSettings) {
-  Object.assign(settings, newSettings)
-
-  // 如果主题色变化，更新 CSS 变量
-  if (newSettings.primaryColor !== defaultSettings.primaryColor) {
-    document.documentElement.style.setProperty('--primary-color', newSettings.primaryColor)
-  }
+  document.documentElement.style.setProperty('--primary-color', settings.primaryColor)
+  document.documentElement.style.setProperty('--el-color-primary', settings.primaryColor)
 }
 
 // 右键菜单操作
@@ -883,8 +876,8 @@ onUnmounted(() => {
   align-items: center;
   padding: 10px 16px;
 }
-.status-bar.status-left,
-.status-bar.status-right {
+.status-bar .status-left,
+.status-bar .status-right {
   display: flex;
   align-items: center;
   gap: 12px;
