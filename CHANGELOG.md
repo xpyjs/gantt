@@ -1,3 +1,18 @@
+# [0.2.0](https://github.com/xpyjs/gantt/compare/v0.1.3...v0.2.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **core:** sync thumbnail viewport and options and improve navigation ([acd2e6e](https://github.com/xpyjs/gantt/commit/acd2e6e1eac51082bd40c297346bd7eabdfb09e1))
+
+
+### Features
+
+* add thumbnail ([7e844c4](https://github.com/xpyjs/gantt/commit/7e844c411b2411e3e17b98846cd326213b1b5f73))
+* **core:** change color to package ([d946f65](https://github.com/xpyjs/gantt/commit/d946f65f2673a04b8b351bffa88112f851c9c4fc))
+
+
+
 ## [0.1.1](https://github.com/xpyjs/gantt/compare/v0.1.0...v0.1.1) (2026-07-24)
 
 
