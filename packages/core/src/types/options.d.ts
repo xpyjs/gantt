@@ -83,6 +83,58 @@ export type IScaleConfig = IScaleConfigBase | IScaleConfigBottom;
  */
 export type ScaleUnit = [...IScaleConfigBase[], IScaleConfigBottom];
 
+/**
+ * 甘特图缩略图（minimap）配置
+ *
+ * @description 在图表右下角（默认）展示一张缩略全景图，包含全部任务条 /
+ * @description 里程碑 / 汇总，并以高亮框标示当前视口。任务条 / 里程碑 / 汇总
+ * @description 样式完全沿用其自身配置（缩略图不单独定制），仅按比例缩小；
+ * @description 背景与边框自动跟随主题明暗。仅静态渲染，数据变更时重绘。
+ */
+export interface IThumbnailOptions {
+  /** 是否显示缩略图。默认 false */
+  show?: boolean;
+
+  /** 缩略图在容器中的位置。默认 'bottom-right' */
+  position?: "bottom-right" | "bottom-left" | "top-right" | "top-left";
+
+  /** 缩略图尺寸（px）。默认 { width: 320, height: 220 } */
+  size?: { width: number; height: number };
+
+  /** 缩略图内边距（px）。默认 4 */
+  padding?: number;
+
+  /** 背景颜色，覆盖主题默认值 */
+  backgroundColor?: string;
+
+  /** 边框颜色，覆盖主题默认值 */
+  borderColor?: string;
+
+  /** 边框宽度（px）。默认 1 */
+  borderWidth?: number;
+
+  /** 整体透明度。默认 0.9 */
+  opacity?: number;
+
+  /** 缩略图中任务条 / 汇总的圆角（px）。默认 1 */
+  barRadius?: number;
+
+  /** 视口高亮框配置 */
+  highlight?: {
+    /** 高亮框边框颜色，默认主色调 */
+    borderColor?: string;
+    /** 高亮框填充颜色，默认主色调混合 0.18 透明度 */
+    backgroundColor?: string;
+    /** 高亮框边框宽度（px）。默认 1.5 */
+    borderWidth?: number;
+    /** 高亮框整体透明度。默认 1 */
+    opacity?: number;
+  };
+
+  /** 开启点击、拖动导航。聚焦后可用方向键微调，Shift 加方向键翻页。默认 false */
+  clickToNavigate?: boolean;
+}
+
 export interface IGanttOptions {
   /** 日志 level。 默认 warn */
   logLevel?: "debug" | "info" | "warn" | "error" | "none";
@@ -1209,4 +1261,7 @@ export interface IGanttOptions {
      */
     animationDuration?: number;
   };
+
+  /** 缩略图（minimap）配置 */
+  thumbnail?: IThumbnailOptions;
 };

@@ -331,6 +331,15 @@ async function main() {
       // 导航到 demo 页面
       await page.goto(demoUrl, { waitUntil: "networkidle", timeout: 60000 });
 
+      // 缩略图固定在右下角，按截图宽度布局，避免只截到主图左侧。
+      if (demo.path === "advanced/thumbnail/javascript") {
+        await page.addStyleTag({
+          content: `.sp-preview-iframe { max-width: ${CONFIG.clipWidth}px !important; max-height: ${CONFIG.clipHeight}px !important; }`
+        });
+        await page.frameLocator(".sp-preview-iframe").locator(".x-gantt-thumbnail canvas")
+          .first().waitFor({ timeout: CONFIG.timeout });
+      }
+
       // 等待 Sandpack 加载完成
       const ready = await waitForSandpackReady(page);
       if (!ready) {

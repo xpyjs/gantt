@@ -5,11 +5,12 @@
   "description": "XGantt Demo & Documentation",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "build:core": "pnpm --filter @xpyjs/gantt-core run build:lib",
+    "dev": "pnpm build:core && vite",
+    "build": "pnpm build:core && vite build",
     "preview": "vite preview",
     "serve": "vite preview --port 4173",
-    "screenshot": "tsx scripts/screenshot-demos.ts"
+    "screenshot": "pnpm build:core && tsx scripts/screenshot-demos.ts"
   },
   "dependencies": {
     "@codesandbox/sandpack-themes": "^2.0.0",

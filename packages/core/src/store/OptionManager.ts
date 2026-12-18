@@ -223,6 +223,20 @@ const DEFAULT_OPTIONS: () => IGanttOptions = () => ({
   },
   holiday: {
     opacity: 0.1
+  },
+  thumbnail: {
+    show: false,
+    position: "bottom-right",
+    size: { width: 320, height: 220 },
+    padding: 4,
+    borderWidth: 1,
+    opacity: 0.9,
+    barRadius: 1,
+    highlight: {
+      borderWidth: 1.5,
+      opacity: 1
+    },
+    clickToNavigate: false
   }
 });
 

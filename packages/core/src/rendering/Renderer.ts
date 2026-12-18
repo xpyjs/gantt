@@ -9,6 +9,7 @@
 import { EventName } from "../event";
 import { Logger } from "../utils/logger";
 import { Scrollbar } from "./scrollbar";
+import { Thumbnail } from "./thumbnail";
 import { generateId } from "../utils/id";
 import { Table } from "./table";
 import { Chart } from "./chart";
@@ -30,6 +31,9 @@ export class Renderer {
   private middleLine: MiddleResizeLine;
   private guideLine: GuideLine;
   private renderScheduler: RenderScheduler; // 渲染调度器
+
+  /** 缩略图（minimap），未启用时为 undefined */
+  private thumbnail?: Thumbnail;
 
   private _id = generateId();
 
@@ -148,6 +152,10 @@ export class Renderer {
       this.handleUpdateTask(task)
     );
 
+    this.renderScheduler.registerSimpleHandler("THUMBNAIL_UPDATE", () =>
+      this.thumbnail?.drawBars()
+    );
+
     this.renderScheduler.registerSimpleHandler("COLUMN_WIDTH_CHANGE", () =>
       this.handleColumnWidthChange()
     );
@@ -201,6 +209,12 @@ export class Renderer {
   private performRender(refresh: boolean = false, isScroll: boolean = false): void {
     this.setStyleValue();
 
+    // 此时 Store 已完成数据和时间轴更新。滚动只需在 updateSize 中同步视口。
+    if (!isScroll) this.renderThumbnail();
+
+    // 切换时间单位或缩短数据后，先校准滚动位置，再计算主图可见行。
+    this.updateSize();
+
     // 渲染逻辑，例如渲染表格、图表等到对应的容器 ...
     const { x, y } = this.scrollbar.getScrollPosition();
     const rowHeight = this.context.store.getOptionManager().getOptions().row!
@@ -226,8 +240,6 @@ export class Renderer {
       .getDataManager()
       .getVisibleTasks()
       .slice(startIndex, startIndex + count);
-
-    this.updateSize();
 
     if (isScroll) {
       this.table.refresh(y, tasks);
@@ -268,6 +280,23 @@ export class Renderer {
       [refresh],
       refresh
     );
+  }
+
+  private renderThumbnail(): void {
+    const options = this.context.getOptions().thumbnail;
+    if (!options?.show) {
+      this.thumbnail?.destroy();
+      this.thumbnail = undefined;
+      return;
+    }
+
+    if (this.thumbnail?.matchesOptions(options)) {
+      this.thumbnail.drawBars();
+      return;
+    }
+
+    this.thumbnail?.destroy();
+    this.thumbnail = new Thumbnail(this.context, this.rootElement, options);
   }
 
   // 更新尺寸
@@ -315,6 +344,12 @@ export class Renderer {
       this.context.store.getOptionManager().getOptions().header.height,
       tableWidth
     );
+
+    // 初次渲染和尺寸变化不一定触发 SCROLL，读取校准后的实际位置。
+    if (this.thumbnail) {
+      const { x, y } = this.scrollbar.getScrollPosition();
+      this.thumbnail.updateViewport(x, y, chartWidth, this.height);
+    }
   };
 
   /**
@@ -361,6 +396,8 @@ export class Renderer {
   private handleUpdateTask = (task: Task) => {
     this.table.updateTask(task);
     this.chart.updateTask(task);
+    // 连续拖动只在暂停后重绘缩略图，避免每次移动都遍历全部任务。
+    if (this.thumbnail) this.renderScheduler.scheduleTask("THUMBNAIL_UPDATE");
   };
 
   private handleColumnWidthChange = () => {
@@ -379,6 +416,7 @@ export class Renderer {
     this.guideLine.destroy(); // 销毁指示线
     this.chart.destroy(); // 销毁图表
     this.table.destroy(); // 销毁表格
+    this.thumbnail?.destroy(); // 销毁缩略图
     this.context.event.offAll();
   }
 }

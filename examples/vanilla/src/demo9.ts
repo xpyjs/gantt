@@ -60,6 +60,7 @@ const gantt1Container = document.getElementById("gantt1");
 if (gantt1Container) {
   const gantt = new XGantt(gantt1Container, {
     data: projectData,
+    primaryColor: '#0091ea',
     table: {
       columns: [
         { field: "name", label: "任务", width: 180 },
