@@ -131,7 +131,7 @@ export interface IThumbnailOptions {
     opacity?: number;
   };
 
-  /** 点击缩略图导航到对应位置。默认 false */
+  /** 开启点击、拖动导航。聚焦后可用方向键微调，Shift 加方向键翻页。默认 false */
   clickToNavigate?: boolean;
 }
 

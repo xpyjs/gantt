@@ -90,11 +90,11 @@ describe('thumbnail/barVisual', () => {
       expect(v.fill).toBe('#abcabc');
     });
 
-    it('resolves array bar.radius to its first element', () => {
+    it('preserves all four corners of bar.radius', () => {
       const options = makeOptions({ bar: { radius: [6, 0, 0, 6] } });
       const task = buildTask(options, { id: 't', startTime: '2026-07-01', endTime: '2026-07-05' });
       const v = getBarVisual(task, options, makeContext(options));
-      expect(v.radius).toBe(6);
+      expect(v.radius).toEqual([6, 0, 0, 6]);
     });
   });
 

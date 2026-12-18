@@ -286,6 +286,42 @@ describe('thumbnail/Thumbnail', () => {
     thumb.destroy();
   });
 
+  it('supports precise keyboard movement and paging without capturing shortcuts', () => {
+    const { context, scrollTo } = setup(makeOptions());
+    const thumb = new Thumbnail(context, rootElement, { show: true, clickToNavigate: true });
+    thumb.updateViewport(0, 0, 400, 100);
+    const el = rootElement.querySelector<HTMLElement>('.x-gantt-thumbnail')!;
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true }));
+    expect(scrollTo.mock.calls).toEqual([[{ y: 40 }, 'drag'], [{ x: 400 }, 'drag']]);
+    thumb.destroy();
+  });
+
+  it('handles scaled dragging, ignores jitter and cancels on window blur', () => {
+    const { context, scrollTo } = setup(makeOptions());
+    const thumb = new Thumbnail(context, rootElement, { show: true, clickToNavigate: true });
+    thumb.updateViewport(0, 0, 400, 100);
+    const { container, stage } = thumb as any;
+    container.getBoundingClientRect = () => ({ left: 0, top: 0, width: 440, height: 640 });
+    stage.getPointerPosition = () => ({ x: 20, y: 50 });
+    stage.fire('mousedown', { evt: new MouseEvent('mousedown', { button: 2 }) });
+    expect(container.style.cursor).toBe('pointer');
+    stage.fire('mousedown', { evt: new MouseEvent('mousedown') });
+    expect(container.style.cursor).toBe('grabbing');
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 42, clientY: 100 }));
+    expect(scrollTo).not.toHaveBeenCalled();
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 60, clientY: 100 }));
+    expect(scrollTo.mock.calls[0][0].x).toBeCloseTo(10 / 0.0875);
+    window.dispatchEvent(new Event('blur'));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 80, clientY: 100 }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(container.style.cursor).toBe('grab');
+    thumb.destroy();
+  });
+
   it('no click navigation by default (pointer events disabled)', () => {
     const options = makeOptions();
     const { context } = setup(options);

@@ -91,13 +91,6 @@ export class Renderer {
       this.context.store.getOptionManager().getOptions().scrollbar || {} // 传入配置项
     );
 
-    // 实例化缩略图（minimap），仅当配置开启
-    const thumbnailOptions =
-      this.context.store.getOptionManager().getOptions().thumbnail;
-    if (thumbnailOptions?.show) {
-      this.thumbnail = new Thumbnail(this.context, this.rootElement, thumbnailOptions);
-    }
-
     // 初始化渲染调度器
     this.renderScheduler = new RenderScheduler(16); // 16ms 延迟，约一帧时间
 
@@ -159,6 +152,10 @@ export class Renderer {
       this.handleUpdateTask(task)
     );
 
+    this.renderScheduler.registerSimpleHandler("THUMBNAIL_UPDATE", () =>
+      this.thumbnail?.drawBars()
+    );
+
     this.renderScheduler.registerSimpleHandler("COLUMN_WIDTH_CHANGE", () =>
       this.handleColumnWidthChange()
     );
@@ -200,23 +197,6 @@ export class Renderer {
       this.renderScheduler.scheduleTask("CHART_OFFSET_CHANGE", [false]);
     });
 
-    // 缩略图：仅静态重绘 / 视口框同步（廉价）
-    const drawThumbnail = () => this.thumbnail?.drawBars();
-    this.context.event.on(EventName.DATA_UPDATE, drawThumbnail);
-    this.context.event.on(EventName.VIEW_UPDATE, drawThumbnail);
-    this.context.event.on(EventName.OPTIONS_UPDATE, drawThumbnail);
-    this.context.event.on(EventName.CHART_OFFSET_CHANGE, drawThumbnail);
-    this.context.event.on(EventName.LOADED, drawThumbnail);
-
-    this.context.event.on(EventName.SCROLL, () => {
-      if (!this.thumbnail) return;
-      const { x, y } = this.scrollbar.getScrollPosition();
-      const tableWidth = this.context.store.getColumnManager().getTotalWidth();
-      const viewportW = this.width - tableWidth;
-      const viewportH = this.height;
-      this.thumbnail.updateViewport(x, y, viewportW, viewportH);
-    });
-
     this.context.event.on(EventName.TOGGLE_COLLAPSE, () => {
       this.renderScheduler.scheduleTask("CHART_OFFSET_CHANGE", [false], { immediate: true });
     });
@@ -228,6 +208,12 @@ export class Renderer {
    */
   private performRender(refresh: boolean = false, isScroll: boolean = false): void {
     this.setStyleValue();
+
+    // 此时 Store 已完成数据和时间轴更新。滚动只需在 updateSize 中同步视口。
+    if (!isScroll) this.renderThumbnail();
+
+    // 切换时间单位或缩短数据后，先校准滚动位置，再计算主图可见行。
+    this.updateSize();
 
     // 渲染逻辑，例如渲染表格、图表等到对应的容器 ...
     const { x, y } = this.scrollbar.getScrollPosition();
@@ -254,8 +240,6 @@ export class Renderer {
       .getDataManager()
       .getVisibleTasks()
       .slice(startIndex, startIndex + count);
-
-    this.updateSize();
 
     if (isScroll) {
       this.table.refresh(y, tasks);
@@ -298,6 +282,23 @@ export class Renderer {
     );
   }
 
+  private renderThumbnail(): void {
+    const options = this.context.getOptions().thumbnail;
+    if (!options?.show) {
+      this.thumbnail?.destroy();
+      this.thumbnail = undefined;
+      return;
+    }
+
+    if (this.thumbnail?.matchesOptions(options)) {
+      this.thumbnail.drawBars();
+      return;
+    }
+
+    this.thumbnail?.destroy();
+    this.thumbnail = new Thumbnail(this.context, this.rootElement, options);
+  }
+
   // 更新尺寸
   private updateSize = () => {
     // 根据最新的数据重新计算尺寸
@@ -327,9 +328,6 @@ export class Renderer {
     // 更新图表可视区域大小
     this.chart.resize(chartWidth, this.height);
 
-    // 同步缩略图视口尺寸
-    this.thumbnail?.resize(chartWidth, this.height);
-
     // 更新中线的位置
     this.middleLine.setOffset(tableWidth);
 
@@ -346,6 +344,12 @@ export class Renderer {
       this.context.store.getOptionManager().getOptions().header.height,
       tableWidth
     );
+
+    // 初次渲染和尺寸变化不一定触发 SCROLL，读取校准后的实际位置。
+    if (this.thumbnail) {
+      const { x, y } = this.scrollbar.getScrollPosition();
+      this.thumbnail.updateViewport(x, y, chartWidth, this.height);
+    }
   };
 
   /**
@@ -392,6 +396,8 @@ export class Renderer {
   private handleUpdateTask = (task: Task) => {
     this.table.updateTask(task);
     this.chart.updateTask(task);
+    // 连续拖动只在暂停后重绘缩略图，避免每次移动都遍历全部任务。
+    if (this.thumbnail) this.renderScheduler.scheduleTask("THUMBNAIL_UPDATE");
   };
 
   private handleColumnWidthChange = () => {

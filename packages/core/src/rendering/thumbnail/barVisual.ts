@@ -41,7 +41,7 @@ export interface BarVisual {
   /** 条高 / 行高，0..1（task / summary 用） */
   heightRatio: number;
   /** 条圆角 */
-  radius: number;
+  radius: number | number[];
   /** 里程碑专用视觉 */
   milestone?: BarVisualMilestone;
 }
@@ -65,15 +65,6 @@ function unpack<T>(
     return (value as (data: any) => T)(task.getEmitData());
   }
   return value;
-}
-
-/**
- * 解析条圆角为单一数值（与 getStandardCornerRadius 默认值 4 对齐）。
- */
-function resolveRadius(value: number | number[] | undefined): number {
-  if (typeof value === "number") return value;
-  if (Array.isArray(value)) return value[0] ?? 4;
-  return 4;
 }
 
 /**
@@ -105,9 +96,7 @@ export function getBarVisual(
     (unpack(options.bar.backgroundColor, task, context) as string | undefined) ||
     options.primaryColor;
 
-  const radius = resolveRadius(
-    unpack(options.bar.radius, task, context) as number | number[] | undefined
-  );
+  const radius = unpack(options.bar.radius, task, context) ?? 4;
 
   // 视觉类型判定（与 ChartSlider 完全一致）
   let type: BarVisualType = "task";

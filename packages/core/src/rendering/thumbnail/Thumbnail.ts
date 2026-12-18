@@ -9,6 +9,7 @@
  */
 
 import Konva from "konva";
+import { isEqual } from "lodash-es";
 import { clamp } from "../../utils/helpers";
 import { colorjs } from "../../utils/color";
 import { IContext } from "@/types/render";
@@ -54,9 +55,8 @@ interface HighlightStyle {
  *
  * @example
  * const thumbnail = new Thumbnail(context, rootElement, options.thumbnail);
- * // Renderer 在事件总线订阅 DATA_UPDATE / VIEW_UPDATE / OPTIONS_UPDATE /
- * // CHART_OFFSET_CHANGE / LOADED → thumbnail.drawBars()
- * // SCROLL → thumbnail.updateViewport(x, y, viewportW, viewportH)
+ * // 主图完成布局后同步视口
+ * thumbnail.updateViewport(x, y, viewportW, viewportH);
  */
 export class Thumbnail {
   private container: HTMLDivElement;
@@ -68,6 +68,8 @@ export class Thumbnail {
 
   private themePalette: ThemePalette;
   private highlight: HighlightStyle;
+  private primaryColor: string;
+  private locale: string;
 
   // 缓存的几何信息，供 clickToNavigate 反算使用
   private contentSize: ContentSize = { contentW: 0, contentH: 0 };
@@ -92,6 +94,8 @@ export class Thumbnail {
   ) {
     // 容器 div
     this.container = document.createElement("div");
+    this.primaryColor = context.getOptions().primaryColor;
+    this.locale = context.getOptions().locale;
     this.container.className = "x-gantt-thumbnail";
     this.applyContainerStyle();
 
@@ -155,6 +159,12 @@ export class Thumbnail {
 
     // 初始绘制
     this.drawBars();
+  }
+
+  public matchesOptions(options: IThumbnailOptions): boolean {
+    const { primaryColor, locale } = this.context.getOptions();
+    return this.primaryColor === primaryColor &&
+      this.locale === locale && isEqual(this.options, options);
   }
 
   /** 挂载到根元素（幂等），并触发一次重绘 */
@@ -273,27 +283,16 @@ export class Thumbnail {
     this.layer.batchDraw();
   }
 
-  /**
-   * 保存图表视口尺寸（由 Renderer 在 resize 时调用）。
-   */
+  /** 调整视口尺寸，未滚动时以原点初始化高亮框。 */
   public resize(chartW: number, chartH: number): void {
-    this.viewportW = chartW;
-    this.viewportH = chartH;
-    if (this.hasViewport) {
-      this.updateViewport(
-        this.lastScrollX,
-        this.lastScrollY,
-        chartW,
-        chartH
-      );
-    }
+    this.updateViewport(this.lastScrollX, this.lastScrollY, chartW, chartH);
   }
 
   /** 销毁缩略图，清理 DOM 与 Konva 资源 */
   public destroy(): void {
     // 清理可能残留的文档级拖拽监听
-    document.removeEventListener("mousemove", this.handleDragMove);
-    document.removeEventListener("mouseup", this.handleDragEnd);
+    this.handleDragEnd();
+    this.container.removeEventListener("keydown", this.handleKeyDown);
     this.stage.destroy();
     if (this.container.parentElement) {
       this.container.parentElement.removeChild(this.container);
@@ -379,7 +378,7 @@ export class Thumbnail {
 
   /** 解析视口高亮框样式 */
   private resolveHighlightStyle(): HighlightStyle {
-    const primary = this.context.getOptions().primaryColor;
+    const primary = this.primaryColor;
     const h = this.options.highlight ?? {};
     return {
       borderColor: h.borderColor ?? primary,
@@ -435,10 +434,26 @@ export class Thumbnail {
    * 并保证 mouseup 必然清理拖拽状态。
    */
   private setupClickNavigation(): void {
+    this.container.tabIndex = 0;
+    this.container.setAttribute("role", "group");
+    const hint = this.locale === "en"
+      ? "Gantt overview. Click or drag to navigate. Use arrow keys to move, Shift + arrows to page."
+      : "甘特图缩略图。点击或拖动定位，方向键微调，Shift 加方向键翻页。";
+    this.container.setAttribute("aria-label", hint);
+    this.container.title = hint;
+    this.container.style.cursor = "pointer";
+    this.container.addEventListener("keydown", this.handleKeyDown);
+    this.stage.on("mousemove", () => {
+      if (!this.isDragging) this.updateCursor();
+    });
+
     this.stage.on("mousedown", (e: Konva.KonvaEventObject<MouseEvent>) => {
+      if (e.evt?.button > 0) return;
       const pos = this.stage.getPointerPosition();
       if (!pos) return;
       e.evt?.preventDefault(); // 避免拖拽时选中页面文本
+      this.container.focus({ preventScroll: true });
+      this.container.style.cursor = "grabbing";
 
       this.dragMoved = false;
       this.isDragging = true;
@@ -459,23 +474,50 @@ export class Thumbnail {
 
       document.addEventListener("mousemove", this.handleDragMove);
       document.addEventListener("mouseup", this.handleDragEnd);
+      window.addEventListener("blur", this.handleDragEnd);
     });
 
     // 纯点击（未发生拖动）时居中到点击点
-    this.stage.on("click", () => {
-      if (this.dragMoved) return;
+    this.stage.on("click", (e: Konva.KonvaEventObject<MouseEvent>) => {
+      if (this.dragMoved || e.evt?.button > 0) return;
       const pos = this.stage.getPointerPosition();
       if (pos) this.scrollToCenter(pos);
     });
   }
+
+  private updateCursor(): void {
+    const pos = this.stage.getPointerPosition();
+    this.container.style.cursor = pos && this.isInsideHighlightBox(pos) ? "grab" : "pointer";
+  }
+
+  private handleKeyDown = (e: KeyboardEvent): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey || this.isDragging) return;
+    const { row, header } = this.context.getOptions();
+    const dx = e.shiftKey ? this.viewportW : Math.max(1, this.viewportW / 10);
+    const dy = e.shiftKey ? Math.max(row.height, this.viewportH - header.height) : row.height;
+    const scrollbar = this.context.getScrollbar();
+    const { x, y } = scrollbar.getScrollPosition();
+    let target: { x?: number; y?: number };
+    switch (e.key) {
+      case "ArrowLeft": target = { x: x - dx }; break;
+      case "ArrowRight": target = { x: x + dx }; break;
+      case "ArrowUp": target = { y: y - dy }; break;
+      case "ArrowDown": target = { y: y + dy }; break;
+      default: return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    scrollbar.scrollTo(target, "drag");
+  };
 
   /** 拖拽移动：以 mousedown 锚点为基准做相对滚动（1:1 跟随，无跳变） */
   private handleDragMove = (e: MouseEvent): void => {
     if (!this.isDragging || !this.dragAnchor || !this.scales) return;
 
     const rect = this.container.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
+    // 与 Konva 的按下坐标保持一致，兼容外层 CSS 缩放。
+    const px = (e.clientX - rect.left) * (rect.width ? this.stage.width() / rect.width : 1);
+    const py = (e.clientY - rect.top) * (rect.height ? this.stage.height() / rect.height : 1);
 
     // 超过阈值视为发生了拖动（用于抑制随后触发的 click）
     if (
@@ -484,6 +526,7 @@ export class Thumbnail {
     ) {
       this.dragMoved = true;
     }
+    if (!this.dragMoved) return;
 
     const { scaleX, scaleY } = this.scales;
     if (scaleX <= 0 || scaleY <= 0) return;
@@ -508,8 +551,11 @@ export class Thumbnail {
 
   /** 拖拽结束：清理状态与文档级监听 */
   private handleDragEnd = (): void => {
+    if (!this.isDragging) return;
     this.isDragging = false;
+    this.updateCursor();
     this.dragAnchor = null;
+    window.removeEventListener("blur", this.handleDragEnd);
     document.removeEventListener("mousemove", this.handleDragMove);
     document.removeEventListener("mouseup", this.handleDragEnd);
   };
