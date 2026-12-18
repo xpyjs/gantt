@@ -1009,6 +1009,62 @@ gantt.on('create:link', (data) => {
             ]
           }
         ]
+      },
+      {
+        id: "thumbnail",
+        title: "缩略图导航",
+        description:
+          "当项目跨越多个月份或任务行数较多时，可以通过缩略图查看整体排期。高亮框对应主图当前可见的区域，滚动主图或切换时间单位时会同步更新。",
+        subsections: [
+          {
+            description:
+              "将 thumbnail.show 设为 true 即可在右下角显示缩略图。默认仅展示排期，鼠标仍可操作下方的主图。需要在缩略图中定位时，再开启 clickToNavigate。",
+            customContent: `<img src="${new URL("../../demos/advanced/thumbnail/screenshot.png", import.meta.url).href}" alt="缩略图中的蓝色高亮框对应主图当前显示的任务和日期" />`,
+            code: [
+              {
+                framework: "javascript",
+                code: `const gantt = new XGantt(container, {
+  data,
+  thumbnail: {
+    clickToNavigate: true,
+    highlight: {
+      backgroundColor: "rgba(37, 99, 235, 0.15)",
+      borderColor: "#2563eb"
+    },
+    position: "bottom-right",
+    show: true,
+    size: { height: 160, width: 240 }
+  }
+})`,
+                language: "javascript"
+              }
+            ]
+          },
+          {
+            list: [
+              "**快速定位**：点击缩略图中的目标位置，主图会尽量将该位置移到视口中心。",
+              "**拖动视口**：按住高亮框拖动，主图会跟随移动。在框外按下时，视口会先跳到按下的位置，再跟随拖动。",
+              "**键盘导航**：点击缩略图或按 `Tab` 使其获得焦点。上下方向键每次移动一行，左右方向键每次移动可视宽度的十分之一。按住 `Shift` 再按方向键可翻页。"
+            ]
+          },
+          {
+            description: "如果缩略图挡住了正在查看的任务，可以通过 update() 切换位置或临时隐藏缩略图。",
+            code: [
+              {
+                framework: "javascript",
+                code: `// 移到左上角
+gantt.update({ thumbnail: { position: "top-left" } })
+
+// 隐藏缩略图，保留其他配置
+gantt.update({ thumbnail: { show: false } })`,
+                language: "javascript"
+              }
+            ]
+          },
+          {
+            customContent: `完整配置可以参考 <a href="/api/options#thumbnail">Thumbnail API</a>，可运行的完整示例见 <a href="/demo/advanced/thumbnail">缩略图导航 Demo</a>`
+          }
+        ]
       }
     ]
   }

@@ -2561,6 +2561,153 @@ export const apiItems: ApiItem[] = [
     ]
   },
   {
+    id: "thumbnail",
+    key: "thumbnail",
+    title: "缩略图配置",
+    type: "object",
+    description:
+      "在甘特图中展示任务条、汇总条和里程碑的全貌。高亮框标示当前视口，开启 <code>clickToNavigate</code> 后可在缩略图中定位。支持通过 <code>update()</code> 动态调整配置",
+    category: "advanced",
+    children: [
+      {
+        id: "thumbnail-backgroundColor",
+        key: "backgroundColor",
+        title: "背景颜色",
+        type: "string",
+        description: "缩略图的背景颜色。默认根据甘特图容器的背景明暗自动选择"
+      },
+      {
+        id: "thumbnail-barRadius",
+        key: "barRadius",
+        title: "任务条圆角",
+        type: "number",
+        defaultValue: "1",
+        description: "缩略图中任务条和汇总条的圆角半径（像素）"
+      },
+      {
+        id: "thumbnail-borderColor",
+        key: "borderColor",
+        title: "边框颜色",
+        type: "string",
+        description: "缩略图的边框颜色。默认根据甘特图容器的背景明暗自动选择"
+      },
+      {
+        id: "thumbnail-borderWidth",
+        key: "borderWidth",
+        title: "边框宽度",
+        type: "number",
+        defaultValue: "1",
+        description: "缩略图外边框的宽度（像素）"
+      },
+      {
+        id: "thumbnail-clickToNavigate",
+        key: "clickToNavigate",
+        title: "启用导航",
+        type: "boolean",
+        defaultValue: "false",
+        description: "是否允许点击或拖动缩略图定位。开启后，聚焦缩略图可用方向键微调，按住 <code>Shift</code> 再按方向键可翻页。关闭时鼠标事件会穿透缩略图"
+      },
+      {
+        id: "thumbnail-highlight",
+        key: "highlight",
+        title: "视口高亮框",
+        type: "object",
+        description: "高亮框标示主图当前可见的范围，随主图滚动和缩放同步更新",
+        children: [
+          {
+            id: "thumbnail-highlight-backgroundColor",
+            key: "backgroundColor",
+            title: "填充颜色",
+            type: "string",
+            description: "高亮框的填充颜色，默认为透明度为 0.18 的主题色"
+          },
+          {
+            id: "thumbnail-highlight-borderColor",
+            key: "borderColor",
+            title: "边框颜色",
+            type: "string",
+            defaultValue: "primaryColor",
+            description: "高亮框的边框颜色，默认使用主题色"
+          },
+          {
+            id: "thumbnail-highlight-borderWidth",
+            key: "borderWidth",
+            title: "边框宽度",
+            type: "number",
+            defaultValue: "1.5",
+            description: "高亮框的边框宽度（像素）"
+          },
+          {
+            id: "thumbnail-highlight-opacity",
+            key: "opacity",
+            title: "透明度",
+            type: "number",
+            defaultValue: "1",
+            description: "高亮框整体的透明度，取值范围为 0 到 1"
+          }
+        ]
+      },
+      {
+        id: "thumbnail-opacity",
+        key: "opacity",
+        title: "透明度",
+        type: "number",
+        defaultValue: "0.9",
+        description: "缩略图整体的透明度，取值范围为 0 到 1"
+      },
+      {
+        id: "thumbnail-padding",
+        key: "padding",
+        title: "内边距",
+        type: "number",
+        defaultValue: "4",
+        description: "缩略图内容与外边框之间的距离（像素）"
+      },
+      {
+        id: "thumbnail-position",
+        key: "position",
+        title: "显示位置",
+        type: '"bottom-left" | "bottom-right" | "top-left" | "top-right"',
+        defaultValue: '"bottom-right"',
+        options: ["bottom-left", "bottom-right", "top-left", "top-right"],
+        description: "缩略图在甘特图容器中的位置，可选左下角、右下角、左上角或右上角"
+      },
+      {
+        id: "thumbnail-show",
+        key: "show",
+        title: "显示缩略图",
+        type: "boolean",
+        defaultValue: "false",
+        description: "是否显示缩略图"
+      },
+      {
+        id: "thumbnail-size",
+        key: "size",
+        title: "缩略图尺寸",
+        type: "object",
+        description: "设置缩略图的宽度和高度，包含边框和内边距",
+        children: [
+          {
+            id: "thumbnail-size-height",
+            key: "height",
+            title: "高度",
+            type: "number",
+            defaultValue: "220",
+            description: "缩略图的高度（像素）"
+          },
+          {
+            id: "thumbnail-size-width",
+            key: "width",
+            title: "宽度",
+            type: "number",
+            defaultValue: "320",
+            description: "缩略图的宽度（像素）"
+          }
+        ]
+      }
+    ]
+  },
+  {
     id: "today",
     key: "today",
     title: "今日标识",

@@ -179,7 +179,7 @@
           <SandpackProvider
             :template="sandpackTemplate"
             :theme="sandpackTheme"
-            :files="sandpackFiles"
+            :files="previewFiles"
             :custom-setup="sandpackCustomSetup"
             :options="sandpackProviderOptions"
           >
@@ -237,6 +237,9 @@ import {
   BASE_DEMO_PATH
 } from "@/utils/demoLoader";
 import VuePlayground from "@/components/VuePlayground.vue";
+import coreScript from "../../../packages/core/dist/x-gantt.js?raw";
+import coreStyles from "../../../packages/core/dist/style.css?raw";
+import { dependencies as coreDependencies } from "../../../packages/core/package.json";
 
 interface DemoProps {
   category?: string;
@@ -355,7 +358,23 @@ const sandpackFiles = computed(() => {
   return {};
 });
 
+// 缩略图尚未发布到 npm。仅在预览中提供工作区版本，复制和下载仍使用原始示例。
+const useLocalCore = computed(() => currentEntry.value?.path === "advanced/thumbnail/javascript");
+const previewFiles = computed(() => {
+  if (!useLocalCore.value) return sandpackFiles.value;
+  return {
+    ...sandpackFiles.value,
+    "/node_modules/@xpyjs/gantt-core/package.json": {
+      code: JSON.stringify({ name: "@xpyjs/gantt-core", main: "index.js" }),
+      hidden: true
+    },
+    "/node_modules/@xpyjs/gantt-core/index.js": { code: coreScript, hidden: true },
+    "/node_modules/@xpyjs/gantt-core/style.css": { code: coreStyles, hidden: true }
+  };
+});
+
 const sandpackCustomSetup = computed(() => {
+  if (useLocalCore.value) return { dependencies: coreDependencies };
   const dependencies: Record<string, string> = {};
 
   // 根据框架添加对应的 gantt 包（Vue 使用 VuePlayground，这里仅针对 React 和 JS）

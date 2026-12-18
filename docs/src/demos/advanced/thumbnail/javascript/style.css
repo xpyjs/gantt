@@ -1,0 +1,39 @@
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px;
+  font: 14px system-ui, sans-serif;
+}
+
+body > div:first-child {
+  height: clamp(340px, 100vh - 76px, 620px) !important;
+}
+
+#gantt-container {
+  height: 100%;
+}
+
+#btn-container {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: white;
+  color: #334155;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

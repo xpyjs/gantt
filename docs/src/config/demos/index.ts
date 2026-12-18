@@ -398,6 +398,21 @@ export const demoCategories: DemoCategory[] = [
             view: 'preview'
           }
         ]
+      },
+      {
+        id: "thumbnail",
+        title: "缩略图导航",
+        description: "在缩略图中查看整个项目的排期，点击或拖动高亮框快速定位任务，使用方向键微调视口",
+        category: "advanced",
+        difficulty: "advanced",
+        tags: ["缩略图", "导航", "视口", "高级"],
+        code: [
+          {
+            framework: "javascript",
+            language: "typescript",
+            path: "advanced/thumbnail/javascript"
+          }
+        ]
       }
     ]
   },
