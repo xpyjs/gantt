@@ -110,9 +110,8 @@ export interface GanttSettings {
   // 交互设置
   allowMove: boolean
   allowResize: boolean
-  allowProgress: boolean
+  showProgress: boolean
   allowLink: boolean
-  allowDrag: boolean
 
   // 样式设置
   primaryColor: string
